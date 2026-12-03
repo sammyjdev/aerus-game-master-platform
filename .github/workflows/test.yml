@@ -22,17 +22,22 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r backend/requirements.txt
 
-      # Disposable keys, new on every run and never printed. This workflow runs
-      # on pull requests, so it reads no repository secret (regra-dono conferir).
+      # Disposable keys, new on every run. This workflow runs on pull requests,
+      # so it reads no repository secret (regra-dono conferir). The runner lists
+      # GITHUB_ENV values in later step headers, so both are masked first.
       - name: Generate disposable test keys
         run: |
           python - <<'PY'
           import os
           from cryptography.fernet import Fernet
 
+          key = Fernet.generate_key().decode()
+          jwt = os.urandom(32).hex()
+          print(f"::add-mask::{key}")
+          print(f"::add-mask::{jwt}")
           with open(os.environ["GITHUB_ENV"], "a") as env:
-              env.write(f"FERNET_KEY={Fernet.generate_key().decode()}\n")
-              env.write(f"JWT_SECRET={os.urandom(32).hex()}\n")
+              env.write(f"FERNET_KEY={key}\n")
+              env.write(f"JWT_SECRET={jwt}\n")
           PY
 
       - name: Run unit tests
